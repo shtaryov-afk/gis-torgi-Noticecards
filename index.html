@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Notice Card</title>
+
+<style>
+  * { box-sizing: border-box; }
+
+  body{
+    margin:0;
+    padding:32px;
+    background:#FCFCFD;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+  }
+
+  /* ===== Container for container queries ===== */
+  .notice-card-shell{
+    width:100%;
+    max-width:948px;
+    margin:0 auto;
+    container-type:inline-size;
+    container-name:notice-card;
+  }
+
+  /* ===== Card ===== */
+  .notice-card{
+    padding:24px;
+    display:grid;
+    grid-template-columns:minmax(240px, 1fr) 222px;
+    gap:24px;
+    border-radius:8px;
+    background:#FCFCFD;
+    box-shadow: 0 0 4px rgba(16,24,40,0.04), 0 10px 15px -3px rgba(16,24,40,0.08);
+  }
+
+  /* ===== Left ===== */
+  .notice-summary{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    min-width:240px;
+    max-width:640px;
+  }
+
+  .notice-status{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+
+  /* ===== Badges (base, hug by default) ===== */
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    padding:2px 6px;
+    border-radius:4px;
+    font-size:14px;
+    line-height:20px;
+    font-weight:500;
+    max-width:100%;
+    white-space:normal;
+  }
+
+  .badge--status{
+    background:#DDFAD1;
+    color:#267A02;
+  }
+  .badge--legal{
+    background:transparent;
+    color:#363F72;
+  }
+
+  /* Title */
+  .notice-title{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+
+  .notice-title-id{
+    font-size:18px;
+    line-height:26px;
+    font-weight:600;
+    color:#101828;
+
+    cursor:pointer;
+    transition:color .15s ease;
+    text-decoration:none;
+    background:none;
+    border:none;
+    padding:0;
+    text-align:left;
+    width:fit-content;
+
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:3;
+    overflow:hidden;
+  }
+  .notice-title-id:hover{ color:#1570EF; }
+  .notice-title-id:focus-visible{
+    color:#1570EF;
+    outline:2px solid #1570EF;
+    outline-offset:2px;
+    border-radius:2px;
+  }
+
+  .notice-title-text{
+    font-size:16px;
+    line-height:24px;
+    font-weight:400;
+    color:#101828;
+  }
+
+  .notice-auction-type{
+    font-size:16px;
+    line-height:24px;
+    font-weight:400;
+    color:#667085;
+
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:5;
+    overflow:hidden;
+  }
+
+  .notice-organizer{
+    font-size:16px;
+    line-height:24px;
+    font-weight:400;
+    color:#101828;
+  }
+
+  /* ===== Lot list ===== */
+  .lot-list{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  
+  .lot-list-items{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+
+  .lot-mini{
+    display:flex;
+    flex-direction:column;
+    padding:8px 12px;
+    border-radius:6px;
+    background:rgba(21,112,239,0.08);
+    transition:background .15s ease, opacity .3s ease, max-height .3s ease, margin .3s ease, padding .3s ease;
+    cursor:pointer;
+    overflow:hidden;
+  }
+  .lot-mini:hover{ background:rgba(21,112,239,0.12); }
+  .lot-mini:focus-visible{
+    background:rgba(21,112,239,0.12);
+    outline:2px solid #1570EF;
+    outline-offset:2px;
+  }
+  
+  /* Анимация скрытия лотов - сначала схлопываем */
+  .lot-mini.is-collapsing{
+    max-height:0 !important;
+    opacity:0;
+    margin:0 !important;
+    padding:0 !important;
+  }
+  
+  /* Затем полностью скрываем */
+  .lot-mini.is-hidden{
+    display:none !important;
+  }
+
+  .lot-mini-head{
+    display:flex;
+    gap:8px;
+    font-size:12px;
+    line-height:18px;
+    font-weight:400;
+    color:#667085;
+  }
+
+  .lot-mini-status{ color:#267A02; }
+
+  /* Важно: текст fill контейнер и clamped только если реально больше 2 строк */
+  .lot-mini-title{
+    margin-top:2px;
+    width:100%;
+    align-self:stretch;
+
+    font-size:14px;
+    line-height:20px;
+    font-weight:400;
+    color:#344054;
+
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .lot-show-toggle{
+    width:fit-content;
+
+    font-size:14px;
+    line-height:20px;
+    font-weight:500;
+    color:#667085;
+
+    cursor:pointer;
+    background:none;
+    border:none;
+    padding:4px 0;
+    transition:color .15s ease;
+  }
+  .lot-show-toggle:hover{ color:#101828; }
+  .lot-show-toggle:focus-visible{
+    color:#101828;
+    outline:2px solid #1570EF;
+    outline-offset:2px;
+    border-radius:2px;
+  }
+
+  /* ===== Right ===== */
+  .notice-terms{
+    width:222px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    align-items:flex-start;
+  }
+
+  /* Badge procedure: HUG by default, wrap only if needed (no forced fill) */
+  .badge--procedure{
+    background:#EAECF5;
+    color:#363F72;
+    display:inline-flex;
+    width:auto;
+    max-width:100%;
+    white-space:normal;
+  }
+
+  .key-conditions{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    align-self:stretch;
+  }
+
+  .term-label{
+    font-size:12px;
+    line-height:18px;
+    font-weight:400;
+    color:#667085;
+  }
+  .term-value{
+    font-size:16px;
+    line-height:24px;
+    font-weight:400;
+    color:#101828;
+  }
+  .term-tz{ color:#98A2B3; }
+
+  /* ===== Responsive ===== */
+  @container notice-card (max-width: 520px){
+    .notice-card{
+      grid-template-columns:1fr;
+      gap:16px;
+    }
+    
+    /* Полностью скрываем правую колонку */
+    .notice-terms{
+      display:none;
+    }
+
+    /* по требованию упрощённого режима */
+    .notice-organizer,
+    .key-conditions{
+      display:none;
+    }
+  }
+
+  /* helper classes for animation */
+
+  /* Screen reader only */
+  .sr-only{
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border-width:0;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="notice-card-shell">
+  <div class="notice-card">
+
+    <!-- LEFT -->
+    <div class="notice-summary">
+      <div class="notice-status">
+        <span class="badge badge--status">Приём заявок</span>
+        <span class="badge badge--legal">ЗК РФ</span>
+      </div>
+
+      <div class="notice-title">
+        <button 
+          type="button" 
+          class="notice-title-id" 
+          aria-label="Открыть извещение номер 24000032430000000015"
+        >
+          24000032430000000015
+        </button>
+        <div class="notice-title-text">
+          Заявление о предварительном согласовании предоставления земельного участка
+        </div>
+      </div>
+
+      <div class="notice-auction-type">
+        Аренда и продажа земельных участков
+      </div>
+
+      <div class="notice-organizer">
+        АДМИНИСТРАЦИЯ МУНИЦИПАЛЬНОГО ОБРАЗОВАНИЯ «ВЯЗЕМСКИЙ МУНИЦИПАЛЬНЫЙ ОКРУГ» СМОЛЕНСКОЙ ОБЛАСТИ
+      </div>
+
+      <!-- LOT LIST -->
+      <div class="lot-list">
+        <div class="lot-list-items" id="lotList" role="list">
+          <div class="lot-mini" role="listitem" tabindex="0">
+            <div class="lot-mini-head">
+              <span>Лот № 1</span>
+              <span class="lot-mini-status">Приём заявок</span>
+            </div>
+            <div class="lot-mini-title">
+              Граждане, заинтересованные в предоставлении земельного участка, в праве подавать заявление о намерение участвовать в аукционе на право заключения договора купли-продажи земельного участка
+            </div>
+          </div>
+
+          <div class="lot-mini" role="listitem" tabindex="0">
+            <div class="lot-mini-head"><span>Лот № 2</span><span class="lot-mini-status">Приём заявок</span></div>
+            <div class="lot-mini-title">
+              Земельный участок, 64:44:100102:3075
+            </div>
+          </div>
+
+          <div class="lot-mini" role="listitem" tabindex="0">
+            <div class="lot-mini-head"><span>Лот № 3</span><span class="lot-mini-status">Приём заявок</span></div>
+            <div class="lot-mini-title">
+              Земельный участок для индивидуального жилищного строительства, кадастровый номер 63:12:0000000:1234, Самарская область
+            </div>
+          </div>
+
+          <div class="lot-mini" role="listitem" tabindex="0">
+            <div class="lot-mini-head"><span>Лот № 4</span><span class="lot-mini-status">Приём заявок</span></div>
+            <div class="lot-mini-title">
+              Автомобиль легковой, год выпуска 2016, пробег 120 000 км, техническое состояние удовлетворительное, без ограничений
+            </div>
+          </div>
+
+          <div class="lot-mini" role="listitem" tabindex="0">
+            <div class="lot-mini-head"><span>Лот № 5</span><span class="lot-mini-status">Приём заявок</span></div>
+            <div class="lot-mini-title">
+              Комплекс зданий и сооружений (для размещения складов), расположенный на земельном участке в границах муниципального округа
+            </div>
+          </div>
+
+          <div class="lot-mini" role="listitem" tabindex="0">
+            <div class="lot-mini-head"><span>Лот № 6</span><span class="lot-mini-status">Приём заявок</span></div>
+            <div class="lot-mini-title">
+              Право аренды земельного участка под размещение объекта торговли, срок аренды 5 лет, без обременений, с возможностью пролонгации
+            </div>
+          </div>
+
+          <div class="lot-mini" role="listitem" tabindex="0">
+            <div class="lot-mini-head"><span>Лот № 7</span><span class="lot-mini-status">Приём заявок</span></div>
+            <div class="lot-mini-title">
+              Нежилое здание административного назначения, два этажа, общая площадь 312,7 кв. м, коммуникации подключены, требуется ремонт
+            </div>
+          </div>
+
+          <div class="lot-mini" role="listitem" tabindex="0">
+            <div class="lot-mini-head"><span>Лот № 8</span><span class="lot-mini-status">Приём заявок</span></div>
+            <div class="lot-mini-title">
+              Доля в праве собственности на объект недвижимости: помещение № 12, назначение нежилое, общая площадь 19,2 кв. м, без залога
+            </div>
+          </div>
+        </div>
+
+        <button 
+          type="button" 
+          class="lot-show-toggle" 
+          id="toggleLots"
+          aria-expanded="false"
+          aria-controls="lotList"
+        >
+          Показать все (8)
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="notice-terms">
+      <span class="badge badge--procedure">Сообщение о реализации</span>
+
+      <div class="key-conditions">
+        <div>
+          <div class="term-label">Опубликовано</div>
+          <div class="term-value">22.01.2026 13:58 <span class="term-tz">МСК+1</span></div>
+        </div>
+
+        <div>
+          <div class="term-label">Подача заявок до</div>
+          <div class="term-value">05.02.2026 16:00 <span class="term-tz">МСК+1</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const lotCards = Array.from(document.querySelectorAll('#lotList .lot-mini'));
+  const toggleBtn = document.getElementById('toggleLots');
+  const lotListItems = document.getElementById('lotList');
+  const totalCount = lotCards.length;
+
+  let expanded = false;
+
+  function renderLots() {
+    if (expanded) {
+      // Раскрытие: сразу убираем все классы и сбрасываем inline стили
+      lotCards.forEach((card, idx) => {
+        if (idx >= 3) {
+          card.classList.remove('is-hidden', 'is-collapsing');
+          card.style.maxHeight = '';
+        }
+      });
+    } else {
+      // Скрытие: двухэтапная анимация с вычислением высоты
+      lotCards.forEach((card, idx) => {
+        if (idx >= 3) {
+          // Этап 1: запоминаем текущую высоту и устанавливаем max-height
+          const currentHeight = card.scrollHeight;
+          card.style.maxHeight = currentHeight + 'px';
+          card.classList.remove('is-hidden');
+          
+          // Форсируем reflow чтобы браузер применил max-height
+          card.offsetHeight;
+          
+          // Затем добавляем класс для анимации схлопывания
+          card.classList.add('is-collapsing');
+          
+          // Этап 2: после анимации полностью скрываем через display:none
+          setTimeout(() => {
+            card.classList.add('is-hidden');
+            card.style.maxHeight = '';
+          }, 300); // длительность transition
+        }
+      });
+    }
+    
+    // Динамически обновляем текст с реальным количеством лотов
+    toggleBtn.textContent = expanded ? 'Скрыть' : `Показать все (${totalCount})`;
+    
+    // Обновляем aria-expanded для accessibility
+    toggleBtn.setAttribute('aria-expanded', expanded);
+    
+    // Создаем анонс для скрин-ридеров
+    announceChange();
+  }
+
+  function announceChange() {
+    const announcement = expanded 
+      ? `Показано все ${totalCount} лотов` 
+      : 'Лоты свернуты, показаны первые 3';
+    
+    let liveRegion = document.getElementById('lot-announcement');
+    if (!liveRegion) {
+      liveRegion = document.createElement('div');
+      liveRegion.id = 'lot-announcement';
+      liveRegion.className = 'sr-only';
+      liveRegion.setAttribute('role', 'status');
+      liveRegion.setAttribute('aria-live', 'polite');
+      document.body.appendChild(liveRegion);
+    }
+    liveRegion.textContent = announcement;
+  }
+
+  // Обработчик клика на кнопку
+  toggleBtn.addEventListener('click', function() {
+    expanded = !expanded;
+    renderLots();
+  });
+
+  // Keyboard support для лотов
+  lotCards.forEach(function(lot) {
+    lot.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        // Здесь можно добавить логику открытия детальной страницы лота
+        console.log('Открыть лот:', lot.querySelector('.lot-mini-title').textContent.trim());
+      }
+    });
+  });
+
+  // Обработка клика по заголовку извещения
+  const titleButton = document.querySelector('.notice-title-id');
+  if (titleButton) {
+    titleButton.addEventListener('click', function() {
+      // Здесь можно добавить логику открытия детальной страницы извещения
+      console.log('Открыть извещение:', titleButton.textContent.trim());
+    });
+  }
+
+  // Инициализация
+  renderLots();
+})();
+</script>
+
+</body>
+</html>
